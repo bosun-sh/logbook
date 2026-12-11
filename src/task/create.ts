@@ -45,6 +45,7 @@ export type CreateTaskInput = {
   readonly project: string
   readonly milestone: string
   readonly priority?: number | undefined
+  readonly category?: string | undefined
   readonly epicId?: string | undefined
   readonly storyId?: string | undefined
   readonly assignee?: Assignment | undefined
@@ -94,6 +95,7 @@ export const createTask = (
       definitionOfDone: input.definitionOfDone,
       status: "backlog" as const,
       priority: input.priority ?? 0,
+      ...(input.category === undefined ? {} : { category: input.category }),
       phaseModelOverrides: {},
       estimate: input.estimate ?? DEFAULT_ESTIMATE,
       contextEntryIds: [],

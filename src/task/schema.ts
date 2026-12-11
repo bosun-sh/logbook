@@ -1,5 +1,6 @@
 import {
   AssignmentSchema,
+  CategorySchema,
   CommentSchema,
   DefinitionOfDoneSchema,
   EntityMetaSchema,
@@ -33,6 +34,7 @@ export const TaskSchema = EntityMetaSchema.extend({
     "canceled",
   ]),
   priority: z.number().int(),
+  category: CategorySchema.optional(),
   assignee: AssignmentSchema.optional(),
   sessionId: z.string().min(1).optional(),
   model: ModelAssignmentSchema.optional(),

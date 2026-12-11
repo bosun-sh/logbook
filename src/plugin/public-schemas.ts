@@ -30,6 +30,7 @@ const syncManualResolutionEntityEnum = ["task", "epic", "story", "context"] as c
 
 const idSchema = { type: "string", minLength: 1 } as const
 const nonEmptyStringSchema = { type: "string", minLength: 1 } as const
+const categorySchema = { type: "string", pattern: "^[a-z][a-z0-9_-]{0,31}$" } as const
 const cursorSchema = { type: "string", minLength: 1 } as const
 
 const assignmentSchema = {
@@ -497,6 +498,7 @@ export const publicToolSchemas = {
       project: nonEmptyStringSchema,
       milestone: nonEmptyStringSchema,
       priority: { type: "integer" },
+      category: categorySchema,
       epicId: idSchema,
       storyId: idSchema,
       assignee: assignmentSchema,
@@ -528,6 +530,7 @@ export const publicToolSchemas = {
       project: { type: "string" },
       milestone: { type: "string" },
       priority: { type: "integer" },
+      category: categorySchema,
       estimate: estimateSchema,
     },
     required: ["id"],
@@ -564,6 +567,7 @@ export const publicToolSchemas = {
       storyId: idSchema,
       assigneeId: idSchema,
       sessionId: idSchema,
+      category: categorySchema,
       limit: { type: "integer", minimum: 1 },
       cursor: cursorSchema,
     },
