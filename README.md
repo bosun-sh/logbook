@@ -55,6 +55,7 @@ for one-off local use, run commands through your package manager, for example
     ├── epics.jsonl
     ├── stories.jsonl
     ├── tasks.jsonl
+    ├── cycles.jsonl      # created on the first cycle write
     ├── context-entries.jsonl
     ├── external-links.jsonl
     ├── sync-events.jsonl
@@ -69,7 +70,7 @@ add `.logbook/storage/` to `.gitignore` to keep runtime data out of version cont
 
 ## mcp tools by plugin
 
-connect `logbook mcp` as an MCP server and call any of the 41 tools below.
+connect `logbook mcp` as an MCP server and call any of the 53 tools below.
 
 ### task plugin
 
@@ -86,6 +87,8 @@ connect `logbook mcp` as an MCP server and call any of the 41 tools below.
 | `task.assign.phase-model` | Set a per-phase model override |
 | `task.estimate` | Compute or re-compute a Fibonacci estimation |
 
+tasks take an optional `category` (1-32 characters of `a-z`, `0-9`, `-`, `_`, starting with a letter, e.g. `feature`, `debt`, `bug`, `chore`) on `task.create` and `task.edit`, and an optional `cycleId` on `task.create`. `task.list` filters by both. Tasks stored before these fields existed read as uncategorized and outside any cycle.
+
 `task.current` priority chain: session-owned in_progress → unassigned in_progress → orphaned in_progress (dead session) → highest-priority todo (auto-transitions) → `no_current_task` error.
 
 ### epic plugin
@@ -97,6 +100,25 @@ connect `logbook mcp` as an MCP server and call any of the 41 tools below.
 | `epic.list` | List epics |
 | `epic.update` | Update an epic |
 | `epic.delete` | Tombstone an epic |
+
+### cycle plugin
+
+| Tool ID | Purpose |
+|---------|---------|
+| `cycle.create` | Create a planned cycle: `name`, `start`/`end` (YYYY-MM-DD), `capacity`, `onEarlyFinish` |
+| `cycle.get` | Load one cycle |
+| `cycle.list` | List cycles in calendar order, optionally by status |
+| `cycle.update` | Edit the plan of a cycle that is not closed |
+| `cycle.start` | `planned` → `active`; at most one active cycle per workspace |
+| `cycle.close` | `active` → `closed`; reports tasks neither done nor canceled (they stay assigned) |
+| `cycle.delete` | Tombstone a cycle; with tasks assigned it needs `force`, which unassigns them |
+| `cycle.assign.task` | Put a task in a cycle, move it to another, or unassign it (`cycleId: null`) |
+| `cycle.goal.add` / `cycle.goal.update` / `cycle.goal.remove` | Manage goals: title, outcome, linked `epicIds` and `taskIds` |
+| `cycle.status` | For the active cycle (or `id`): points done / in progress / remaining per category vs the capacity mix, and `next` |
+
+a cycle's `capacity` is the planned mix in percent of estimate points (Fibonacci) per category, e.g. `{"feature": 70, "debt": 30}`; keys are categories and the percents sum to at most 100. `onEarlyFinish` is `pull-backlog:<category>`, `start-next` or `idle` (default), for the dispatcher to read when `cycle.status` returns `next: null`. Limits: 32 goals per cycle, 200 linked ids per goal list, 16 categories per mix.
+
+`cycle.status` counts `done` as done, `in_progress` and `pending_review` as in progress and everything else except `canceled` as remaining; tasks without a category count as `uncategorized`. `next` is the ready task (todo first, then backlog, then by priority) in the category furthest below its capacity share of the points already started or done.
 
 ### story plugin
 
@@ -185,6 +207,14 @@ logbook task:current
 logbook task:update --id <uuid> --new-status pending_review
 logbook task:edit --id <uuid> --title "New title"
 
+# cycles
+logbook cycle:create --name "Sprint 1" --start 2026-12-01 --end 2026-12-14 --capacity '{"feature":70,"debt":30}'
+logbook cycle:assign:task --task-id <uuid> --cycle-id <uuid>
+logbook cycle:goal:add --cycle-id <uuid> --title "Ship cycles" --outcome "mate plans work"
+logbook cycle:start --id <uuid>
+logbook cycle:status
+logbook task:list --status "*" --cycle-id <uuid> --category debt
+
 # epics and stories
 logbook epic:create --title "Auth" --description "Login and session management" --outcome "Users can log in"
 logbook story:create --epic-id <uuid> --title "JWT login" --description "..." --user-value "Users can authenticate"
@@ -212,6 +242,39 @@ all commands write a single-line JSON envelope to stdout:
 {"ok":true,"data":{"task":{...}}}
 {"ok":false,"error":{"code":"not_found","message":"task abc was not found"}}
 ```
+
+## library
+
+`openWorkspace(root)` runs the same tools in-process, without spawning the CLI: same validation, same JSONL files, same `operationId` journal. Every call resolves to the CLI's envelope and does not throw on domain errors.
+
+```ts
+import { openWorkspace } from "@bosun-sh/logbook"
+
+const logbook = openWorkspace("/path/to/repo") // the directory that holds .logbook/
+
+const created = await logbook.tasks.create({
+  title: "Pay down debt",
+  description: "...",
+  definitionOfDone: "...",
+  project: "myapp",
+  milestone: "v1",
+  category: "debt",
+})
+if (!created.ok) throw new Error(created.error.message)
+
+await logbook.tasks.updateStatus({ id: created.data.task.id, newStatus: "todo" })
+await logbook.tasks.comment({ id: created.data.task.id, content: "picked up" })
+const status = await logbook.cycles.status({})
+```
+
+| Group | Methods |
+|-------|---------|
+| `tasks` | `create`, `get`, `list`, `edit`, `updateStatus`, `comment`, `estimate` |
+| `epics` | `create`, `get`, `list`, `update`, `delete` |
+| `stories` | `create`, `get`, `list`, `update`, `delete` |
+| `cycles` | `create`, `get`, `list`, `update`, `start`, `close`, `delete`, `assignTask`, `addGoal`, `updateGoal`, `removeGoal`, `status` |
+
+inputs and results are the tool inputs and `data` documented above; the package exports the `Task`, `Epic`, `Story`, `Cycle`, `CycleStatusReport` and `ToolResult` types. concurrency is the CLI's: each write rewrites one JSONL file through an atomic rename, and calls that pass an `operationId` go through the DuckDB operation journal, which refuses a second concurrent writer (`writer_conflict`) in this or another process. writes without an `operationId` are not fenced against another process writing the same file at the same moment; keep one writer per workspace, or pass `operationId` for mutations that must not be lost.
 
 ## linear integration
 
