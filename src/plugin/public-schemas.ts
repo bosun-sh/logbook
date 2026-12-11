@@ -9,6 +9,7 @@ const taskStatusEnum = [
   "pending_review",
   "done",
 ] as const
+const cycleStatusEnum = ["planned", "active", "closed"] as const
 const epicStatusEnum = ["backlog", "active", "paused", "done", "canceled"] as const
 const storyStatusEnum = ["backlog", "ready", "in_progress", "done", "canceled"] as const
 const taskPhaseEnum = ["plan", "test", "dev", "validate"] as const
@@ -69,6 +70,24 @@ const estimateSchema = {
 } as const
 
 const ownerSchema = assignmentSchema
+
+const isoDateSchema = { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" } as const
+const capacitySchema = {
+  type: "object",
+  propertyNames: categorySchema,
+  additionalProperties: { type: "integer", minimum: 0, maximum: 100 },
+} as const
+const onEarlyFinishSchema = {
+  type: "string",
+  pattern: "^(start-next|idle|pull-backlog:[a-z][a-z0-9_-]{0,31})$",
+} as const
+const idListSchema = { type: "array", items: idSchema, maxItems: 200 } as const
+const byIdSchema = jsonSchema({
+  type: "object",
+  properties: { id: idSchema },
+  required: ["id"],
+  additionalProperties: false,
+})
 
 const taskUpdateCommentSchema = {
   type: "object",
@@ -252,6 +271,90 @@ export const publicToolSchemas = {
       topics: { type: "array", items: nonEmptyStringSchema },
       source: contextSourceSchema,
       relevanceHints: { type: "array", items: { type: "string" } },
+    },
+    required: ["id"],
+    additionalProperties: false,
+  }),
+  "cycle.assign.task": jsonSchema({
+    type: "object",
+    properties: { taskId: idSchema, cycleId: { oneOf: [idSchema, { type: "null" }] } },
+    required: ["taskId", "cycleId"],
+    additionalProperties: false,
+  }),
+  "cycle.close": byIdSchema,
+  "cycle.create": jsonSchema({
+    type: "object",
+    properties: {
+      name: nonEmptyStringSchema,
+      start: isoDateSchema,
+      end: isoDateSchema,
+      capacity: capacitySchema,
+      onEarlyFinish: onEarlyFinishSchema,
+    },
+    required: ["name", "start", "end"],
+    additionalProperties: false,
+  }),
+  "cycle.delete": jsonSchema({
+    type: "object",
+    properties: { id: idSchema, force: { type: "boolean" } },
+    required: ["id"],
+    additionalProperties: false,
+  }),
+  "cycle.get": byIdSchema,
+  "cycle.goal.add": jsonSchema({
+    type: "object",
+    properties: {
+      cycleId: idSchema,
+      title: nonEmptyStringSchema,
+      outcome: { type: "string" },
+      epicIds: idListSchema,
+      taskIds: idListSchema,
+    },
+    required: ["cycleId", "title"],
+    additionalProperties: false,
+  }),
+  "cycle.goal.remove": jsonSchema({
+    type: "object",
+    properties: { cycleId: idSchema, goalId: idSchema },
+    required: ["cycleId", "goalId"],
+    additionalProperties: false,
+  }),
+  "cycle.goal.update": jsonSchema({
+    type: "object",
+    properties: {
+      cycleId: idSchema,
+      goalId: idSchema,
+      title: nonEmptyStringSchema,
+      outcome: { type: "string" },
+      epicIds: idListSchema,
+      taskIds: idListSchema,
+    },
+    required: ["cycleId", "goalId"],
+    additionalProperties: false,
+  }),
+  "cycle.list": jsonSchema({
+    type: "object",
+    properties: {
+      status: { type: "string", enum: [...cycleStatusEnum] },
+      limit: { type: "integer", minimum: 1 },
+    },
+    additionalProperties: false,
+  }),
+  "cycle.start": byIdSchema,
+  "cycle.status": jsonSchema({
+    type: "object",
+    properties: { id: idSchema },
+    additionalProperties: false,
+  }),
+  "cycle.update": jsonSchema({
+    type: "object",
+    properties: {
+      id: idSchema,
+      name: nonEmptyStringSchema,
+      start: isoDateSchema,
+      end: isoDateSchema,
+      capacity: capacitySchema,
+      onEarlyFinish: onEarlyFinishSchema,
     },
     required: ["id"],
     additionalProperties: false,
@@ -501,6 +604,7 @@ export const publicToolSchemas = {
       category: categorySchema,
       epicId: idSchema,
       storyId: idSchema,
+      cycleId: idSchema,
       assignee: assignmentSchema,
       sessionId: idSchema,
       model: modelAssignmentSchema,
@@ -568,6 +672,7 @@ export const publicToolSchemas = {
       assigneeId: idSchema,
       sessionId: idSchema,
       category: categorySchema,
+      cycleId: idSchema,
       limit: { type: "integer", minimum: 1 },
       cursor: cursorSchema,
     },
