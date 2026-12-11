@@ -17,6 +17,7 @@ export const TaskSchema = EntityMetaSchema.extend({
   kind: z.literal("task"),
   epicId: z.string().min(1).optional(),
   storyId: z.string().min(1).optional(),
+  cycleId: z.string().min(1).optional(),
   project: z.string().min(1),
   milestone: z.string().min(1),
   title: TitleSchema,

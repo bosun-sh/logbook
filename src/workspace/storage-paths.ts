@@ -7,6 +7,7 @@ export const StoragePaths = {
   epics: ".logbook/storage/epics.jsonl",
   stories: ".logbook/storage/stories.jsonl",
   tasks: ".logbook/storage/tasks.jsonl",
+  cycles: ".logbook/storage/cycles.jsonl",
   contextEntries: ".logbook/storage/context-entries.jsonl",
   externalLinks: ".logbook/storage/external-links.jsonl",
   syncEvents: ".logbook/storage/sync-events.jsonl",

@@ -25,6 +25,7 @@ export type ListTasksInput = {
   readonly assigneeId?: string | undefined
   readonly sessionId?: string | undefined
   readonly category?: string | undefined
+  readonly cycleId?: string | undefined
   readonly limit?: number | undefined
   readonly cursor?: EncodedPageCursor | undefined
 }
@@ -110,7 +111,8 @@ const matchesFilters = (task: Task, input: ListTasksInput): boolean =>
   (input.storyId === undefined || task.storyId === input.storyId) &&
   (input.assigneeId === undefined || task.assignee?.id === input.assigneeId) &&
   (input.sessionId === undefined || task.sessionId === input.sessionId) &&
-  (input.category === undefined || task.category === input.category)
+  (input.category === undefined || task.category === input.category) &&
+  (input.cycleId === undefined || task.cycleId === input.cycleId)
 
 const normalizeLimit = (limit: number | undefined): number => {
   if (limit === undefined) {
