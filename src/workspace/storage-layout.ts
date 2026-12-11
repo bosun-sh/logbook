@@ -16,6 +16,7 @@ interface ResolvedStorageLayout {
   readonly epics: string
   readonly stories: string
   readonly tasks: string
+  readonly cycles: string
   readonly contextEntries: string
   readonly externalLinks: string
   readonly syncEvents: string
@@ -43,6 +44,7 @@ const buildStorageLayout = (workspaceRoot: string): ResolvedStorageLayout => ({
   epics: join(workspaceRoot, StoragePaths.epics),
   stories: join(workspaceRoot, StoragePaths.stories),
   tasks: join(workspaceRoot, StoragePaths.tasks),
+  cycles: join(workspaceRoot, StoragePaths.cycles),
   contextEntries: join(workspaceRoot, StoragePaths.contextEntries),
   externalLinks: join(workspaceRoot, StoragePaths.externalLinks),
   syncEvents: join(workspaceRoot, StoragePaths.syncEvents),

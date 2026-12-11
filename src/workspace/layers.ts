@@ -1,5 +1,6 @@
 import type { ContextEntry, ExternalLink } from "@logbook/context/schema.js"
 import { ExternalLinkSchema } from "@logbook/context/schema.js"
+import type { Cycle } from "@logbook/cycle/schema.js"
 import type { Epic } from "@logbook/epic/schema.js"
 import { JsonlRepository } from "@logbook/shared/storage/jsonl-repository.js"
 import type { Story } from "@logbook/story/schema.js"
@@ -12,6 +13,7 @@ import { Context, Effect, Layer } from "effect"
 import { type OperationCheckpoint, OperationWorkspace } from "./operations.js"
 import {
   ContextRepository,
+  CycleRepository,
   EpicRepository,
   StoryRepository,
   TaskRepository as WorkspaceTaskRepository,
@@ -19,6 +21,7 @@ import {
 import { resolveWorkspacePaths } from "./storage-layout.js"
 
 const StoryRepositoryTag = Context.GenericTag<JsonlRepository<Story>>("StoryRepository")
+const CycleRepositoryTag = Context.GenericTag<JsonlRepository<Cycle>>("CycleRepository")
 const EpicRepositoryTag = Context.GenericTag<JsonlRepository<Epic>>("EpicRepository")
 const ContextRepositoryTag = Context.GenericTag<JsonlRepository<ContextEntry>>("ContextRepository")
 const ExternalLinkRepositoryTag =
@@ -60,6 +63,7 @@ export const makeLogbookLayer = (workspaceRoot: string, checkpoint?: OperationCh
     Layer.succeed(TaskRepository, taskRepo.asPort()),
     Layer.succeed(StoryRepositoryTag, new StoryRepository(opts)),
     Layer.succeed(EpicRepositoryTag, new EpicRepository(opts)),
+    Layer.succeed(CycleRepositoryTag, new CycleRepository(opts)),
     Layer.succeed(ContextRepositoryTag, new ContextRepository(opts)),
     Layer.succeed(ExternalLinkRepositoryTag, externalLinkRepo),
     Layer.succeed(SyncEventRepositoryTag, syncEventRepo),

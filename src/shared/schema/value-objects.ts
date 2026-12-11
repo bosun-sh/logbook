@@ -19,6 +19,16 @@ export const CommentContentSchema = stringWithByteLimit("content", 65_536)
 export const DefinitionOfDoneSchema = stringWithByteLimit("definitionOfDone", 65_536)
 export const IsoDateTimeSchema = z.string().datetime({ offset: true })
 
+export const CATEGORY_MAX_LENGTH = 32
+// A short work-type label such as feature, debt, bug or chore; also a key of a cycle's capacity mix.
+export const CategorySchema = z
+  .string()
+  .regex(
+    /^[a-z][a-z0-9_-]{0,31}$/,
+    `category must be 1-${CATEGORY_MAX_LENGTH} characters of a-z, 0-9, '-' or '_', starting with a letter`
+  )
+export type Category = z.infer<typeof CategorySchema>
+
 export const EntityMetaSchema = z
   .object({
     id: z.string().min(1),

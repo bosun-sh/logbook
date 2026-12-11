@@ -1,5 +1,7 @@
 import type { ContextEntry } from "@logbook/context/schema.js"
 import { ContextEntrySchema } from "@logbook/context/schema.js"
+import type { Cycle } from "@logbook/cycle/schema.js"
+import { CycleSchema } from "@logbook/cycle/schema.js"
 import type { Epic } from "@logbook/epic/schema.js"
 import { EpicSchema } from "@logbook/epic/schema.js"
 import { JsonlRepository } from "@logbook/shared/storage/jsonl-repository.js"
@@ -70,6 +72,17 @@ export class EpicRepository extends JsonlRepository<Epic> {
       entityName: "epic",
       filePath: resolveWorkspacePaths(options.workspaceRoot).epics,
       schema: EpicSchema,
+      initialized: options.initialized,
+    })
+  }
+}
+
+export class CycleRepository extends JsonlRepository<Cycle> {
+  constructor(options: WorkspaceRepositoryOptions) {
+    super({
+      entityName: "cycle",
+      filePath: resolveWorkspacePaths(options.workspaceRoot).cycles,
+      schema: CycleSchema,
       initialized: options.initialized,
     })
   }
