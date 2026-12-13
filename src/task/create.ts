@@ -1,3 +1,4 @@
+import { CycleRepository, type CycleRepositoryShape } from "@logbook/cycle/ports.js"
 import { createId } from "@logbook/shared/ids.js"
 import type { ToolResult } from "@logbook/shared/result.js"
 import type {
@@ -45,8 +46,10 @@ export type CreateTaskInput = {
   readonly project: string
   readonly milestone: string
   readonly priority?: number | undefined
+  readonly category?: string | undefined
   readonly epicId?: string | undefined
   readonly storyId?: string | undefined
+  readonly cycleId?: string | undefined
   readonly assignee?: Assignment | undefined
   readonly sessionId?: string | undefined
   readonly model?: ModelAssignment | undefined
@@ -69,7 +72,7 @@ export const createTask = (
 ): Effect.Effect<
   ToolResult<CreateTaskResult>,
   never,
-  TaskRepository | StoryRepositoryShape | Clock.Clock
+  TaskRepository | StoryRepositoryShape | CycleRepositoryShape | Clock.Clock
 > =>
   Effect.gen(function* () {
     const validationError = validateCreateTaskInput(input)
@@ -94,6 +97,7 @@ export const createTask = (
       definitionOfDone: input.definitionOfDone,
       status: "backlog" as const,
       priority: input.priority ?? 0,
+      ...(input.category === undefined ? {} : { category: input.category }),
       phaseModelOverrides: {},
       estimate: input.estimate ?? DEFAULT_ESTIMATE,
       contextEntryIds: [],
@@ -101,6 +105,7 @@ export const createTask = (
       externalLinks: [],
       ...(input.epicId === undefined ? {} : { epicId: input.epicId }),
       ...(input.storyId === undefined ? {} : { storyId: input.storyId }),
+      ...(input.cycleId === undefined ? {} : { cycleId: input.cycleId }),
       ...(input.assignee === undefined ? {} : { assignee: input.assignee }),
       ...(input.sessionId === undefined ? {} : { sessionId: input.sessionId }),
       ...(input.model === undefined ? {} : { model: input.model }),
@@ -109,6 +114,16 @@ export const createTask = (
     const parsed = TaskSchema.safeParse(taskCandidate)
     if (!parsed.success) {
       return zodValidationError(parsed.error.issues.map((issue) => issue.message))
+    }
+
+    if (input.cycleId !== undefined) {
+      const cycle = yield* Effect.either((yield* CycleRepository).get(input.cycleId))
+      if (cycle._tag === "Left") {
+        return repositoryError(cycle.left)
+      }
+      if (cycle.right.status === "closed") {
+        return error("cycle_closed", `cycle ${input.cycleId} is closed`, { id: input.cycleId })
+      }
     }
 
     const hierarchy = yield* attachTaskHierarchy(parsed.data)

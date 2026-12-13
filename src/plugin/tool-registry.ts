@@ -13,6 +13,16 @@ import { getContextEntry } from "@logbook/context/get.js"
 import { listContextEntries } from "@logbook/context/list.js"
 import { searchContextEntries } from "@logbook/context/search.js"
 import { updateContextEntry } from "@logbook/context/update.js"
+import { assignCycleTask } from "@logbook/cycle/assign-task.js"
+import { closeCycle } from "@logbook/cycle/close.js"
+import { createCycle } from "@logbook/cycle/create.js"
+import { deleteCycle } from "@logbook/cycle/delete.js"
+import { addCycleGoal, removeCycleGoal, updateCycleGoal } from "@logbook/cycle/edit-goals.js"
+import { getCycle } from "@logbook/cycle/get.js"
+import { listCycles } from "@logbook/cycle/list.js"
+import { reportCycleStatus } from "@logbook/cycle/report-status.js"
+import { startCycle } from "@logbook/cycle/start.js"
+import { updateCycle } from "@logbook/cycle/update.js"
 import { createEpic } from "@logbook/epic/create.js"
 import { deleteEpic } from "@logbook/epic/delete.js"
 import { getEpic } from "@logbook/epic/get.js"
@@ -99,6 +109,29 @@ const epicGetTool = staticTool("epic.get", "Load one epic by id.", getEpic)
 const epicListTool = staticTool("epic.list", "List epics with current filters.", listEpics)
 const epicUpdateTool = staticTool("epic.update", "Update one epic.", updateEpic)
 const epicDeleteTool = staticTool("epic.delete", "Delete or tombstone one epic.", deleteEpic)
+
+const cycleTools = [
+  staticTool(
+    "cycle.assign.task",
+    "Put a task in a cycle, move it, or unassign it (cycleId null).",
+    assignCycleTask
+  ),
+  staticTool("cycle.close", "Close the active cycle and report its leftover tasks.", closeCycle),
+  staticTool("cycle.create", "Create a planned cycle.", createCycle),
+  staticTool("cycle.delete", "Delete a cycle; force unassigns its tasks.", deleteCycle),
+  staticTool("cycle.get", "Load one cycle by id.", getCycle),
+  staticTool("cycle.goal.add", "Add a goal to a cycle.", addCycleGoal),
+  staticTool("cycle.goal.remove", "Remove a goal from a cycle.", removeCycleGoal),
+  staticTool("cycle.goal.update", "Update one goal of a cycle.", updateCycleGoal),
+  staticTool("cycle.list", "List cycles in calendar order.", listCycles),
+  staticTool("cycle.start", "Start a planned cycle; one cycle is active at a time.", startCycle),
+  staticTool(
+    "cycle.status",
+    "Points done, in progress and remaining per category vs the capacity mix, and the next task that keeps the mix.",
+    reportCycleStatus
+  ),
+  staticTool("cycle.update", "Update the plan of a cycle that is not closed.", updateCycle),
+]
 
 const storyCreateTool = staticTool("story.create", "Create a story within an epic.", (input) =>
   withOperationIdentity("story.create", input, createStory)
@@ -218,6 +251,7 @@ const defaultPluginDefinitions: readonly StaticPluginDefinition[] = [
     contextSearchTool,
     contextUpdateTool,
   ]),
+  createPluginDefinition("cycle", "Cycle tools.", cycleTools),
   createPluginDefinition("epic", "Epic tools.", [
     epicCreateTool,
     epicDeleteTool,

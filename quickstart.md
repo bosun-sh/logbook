@@ -176,6 +176,20 @@ logbook board --root ~/repos --open
 
 writes one read-only HTML kanban of every `.logbook/` board under `--root`, with tasks waiting on you first.
 
+## 9. plan a cycle
+
+label tasks with a category and group them in a cycle with a capacity mix:
+
+```bash
+logbook cycle:create --name "Sprint 1" --start 2026-12-01 --end 2026-12-14 \
+  --capacity '{"feature":70,"debt":30}' --on-early-finish pull-backlog:debt
+logbook task:create --title "Pay down debt" --description "..." --definition-of-done "..." \
+  --project myapp --milestone v1 --category debt --cycle-id <cycle-id>
+logbook cycle:start --id <cycle-id>
+logbook cycle:status          # points per category vs the mix, and the next task to pick
+logbook cycle:close --id <cycle-id>
+```
+
 ---
 
 that's it. from here:

@@ -31,6 +31,8 @@ Common commands:
   logbook task:create --title "..." --description "..." --definition-of-done "..."
   logbook task:list --status "*"
   logbook task:current
+  logbook cycle:create --name "Sprint 1" --start 2026-12-01 --end 2026-12-14
+  logbook cycle:status
   logbook sync:linear:setup --team-url https://linear.app/<workspace>/team/<team>
   logbook sync:linear:status
 

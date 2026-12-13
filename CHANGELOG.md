@@ -8,6 +8,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [2.4.0] - 2026-12-11
+
+### Added
+
+- Optional task `category` (1-32 chars of `a-z0-9_-`, starting with a letter) on `task.create` and `task.edit`, and `task.list --category`.
+- Cycles (`.logbook/storage/cycles.jsonl`): name, start/end dates, status `planned -> active -> closed` (one active per workspace), goals linking epics and tasks, a capacity mix in percent of estimate points per category, and an `onEarlyFinish` rule. New tools `cycle.create`, `cycle.get`, `cycle.list`, `cycle.update`, `cycle.start`, `cycle.close` (reports leftover tasks), `cycle.delete` (`force` unassigns tasks), `cycle.assign.task`, `cycle.goal.add`, `cycle.goal.update`, `cycle.goal.remove` and `cycle.status` (points per category vs the mix and the next task that keeps it).
+- Optional task `cycleId` on `task.create` (validated to name an open cycle) and `task.list --cycle-id`.
+- `openWorkspace(root)` library API exported from the package entry: tasks, epics, stories, cycles, status updates and comments in-process, on the same files and operation journal as the CLI.
+
+### Upgrade and rollback
+
+- Additive: existing files, fields, tools and envelopes are unchanged, `workspace.status` does not require `cycles.jsonl`, and stored tasks without `category`/`cycleId` keep reading.
+- Rolling back to 2.3.0 is safe until a task gets a `category` or `cycleId`: 2.3.0 validates tasks strictly and rejects those records. Before downgrading after that, back up `.logbook/` and remove the two fields from `tasks.jsonl` (cycles.jsonl is ignored by 2.3.0).
+
+---
+
 ## [2.3.0] - 2026-11-03
 
 ### Added
@@ -207,7 +223,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Requires Bun ≥ 1.0.0
 - Two production dependencies: `effect`, `zod`
 
-[Unreleased]: https://github.com/bosun-sh/logbook/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/bosun-sh/logbook/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/bosun-sh/logbook/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/bosun-sh/logbook/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/bosun-sh/logbook/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/bosun-sh/logbook/compare/v2.0.3...v2.1.0

@@ -7,6 +7,7 @@ const MAX_FILES_SCANNED = 10_000
 const MAX_FILE_BYTES = 1_048_576
 
 const CORE_DOMAIN_DIRS = [
+  join(SRC_DIR, "cycle"),
   join(SRC_DIR, "epic"),
   join(SRC_DIR, "story"),
   join(SRC_DIR, "context"),

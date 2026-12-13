@@ -16,6 +16,18 @@ const EXPECTED_TOOL_IDS = [
   "context.list",
   "context.search",
   "context.update",
+  "cycle.assign.task",
+  "cycle.close",
+  "cycle.create",
+  "cycle.delete",
+  "cycle.get",
+  "cycle.goal.add",
+  "cycle.goal.remove",
+  "cycle.goal.update",
+  "cycle.list",
+  "cycle.start",
+  "cycle.status",
+  "cycle.update",
   "epic.create",
   "epic.delete",
   "epic.get",
@@ -53,6 +65,7 @@ const EXPECTED_TOOL_IDS = [
 const EXPECTED_PLUGIN_NAMES = [
   "board",
   "context",
+  "cycle",
   "epic",
   "hook",
   "operation",
@@ -76,6 +89,7 @@ describe("logbook ohtools registry", () => {
     expect(groupIds).toEqual([
       "board",
       "context",
+      "cycle",
       "epic",
       "hook",
       "operation",
@@ -85,7 +99,7 @@ describe("logbook ohtools registry", () => {
       "task",
       "workspace",
     ])
-    expect(toolIds).toHaveLength(41)
+    expect(toolIds).toHaveLength(53)
     expect(toolIds.every((id) => LOWERCASE_DOTTED_ID.test(id))).toBe(true)
     expect(toolIds.filter((id) => id.startsWith("workspace."))).toEqual([
       "workspace.init",
@@ -175,6 +189,27 @@ describe("logbook ohtools registry", () => {
               "context.list",
               "context.search",
               "context.update",
+            ],
+          },
+          {
+            id: "cycle",
+            name: "cycle",
+            version: LOGBOOK_VERSION,
+            enabled: true,
+            groups: ["cycle"],
+            toolIds: [
+              "cycle.assign.task",
+              "cycle.close",
+              "cycle.create",
+              "cycle.delete",
+              "cycle.get",
+              "cycle.goal.add",
+              "cycle.goal.remove",
+              "cycle.goal.update",
+              "cycle.list",
+              "cycle.start",
+              "cycle.status",
+              "cycle.update",
             ],
           },
           {

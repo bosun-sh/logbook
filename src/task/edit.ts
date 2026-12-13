@@ -27,6 +27,7 @@ export type EditTaskInput = {
   readonly project?: string | undefined
   readonly milestone?: string | undefined
   readonly priority?: number | undefined
+  readonly category?: string | undefined
   readonly estimate?: TaskEstimate | undefined
 }
 
@@ -72,6 +73,7 @@ export const editTask = (
       ...(input.project === undefined ? {} : { project: input.project }),
       ...(input.milestone === undefined ? {} : { milestone: input.milestone }),
       ...(input.priority === undefined ? {} : { priority: input.priority }),
+      ...(input.category === undefined ? {} : { category: input.category }),
       ...(input.estimate === undefined ? {} : { estimate: input.estimate }),
     }
 
