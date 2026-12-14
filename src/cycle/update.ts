@@ -1,7 +1,7 @@
 import type { ToolResult } from "@logbook/shared/result.js"
 import type { Clock, Effect } from "effect"
 import type { CycleRepositoryShape } from "./ports.js"
-import { type CycleResult, changeCycle, checkOpen } from "./rules.js"
+import { type CycleResult, changeCycleByRef, checkOpen } from "./rules.js"
 
 export type UpdateCycleInput = {
   readonly id: string
@@ -16,7 +16,7 @@ export type UpdateCycleInput = {
 export const updateCycle = (
   input: UpdateCycleInput
 ): Effect.Effect<ToolResult<CycleResult>, never, CycleRepositoryShape | Clock.Clock> =>
-  changeCycle(input.id, (cycle) => {
+  changeCycleByRef(input.id, (cycle) => {
     const closed = checkOpen(cycle)
     if (closed) return closed
     const { id: _id, ...changes } = input

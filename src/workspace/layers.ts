@@ -58,12 +58,14 @@ export const makeLogbookLayer = (workspaceRoot: string, checkpoint?: OperationCh
 
   const taskRepo = new WorkspaceTaskRepository(opts)
 
+  const cycleRepo = new CycleRepository(opts)
+
   return Layer.mergeAll(
     Layer.succeed(OperationWorkspace, { root: workspaceRoot, checkpoint }),
     Layer.succeed(TaskRepository, taskRepo.asPort()),
     Layer.succeed(StoryRepositoryTag, new StoryRepository(opts)),
     Layer.succeed(EpicRepositoryTag, new EpicRepository(opts)),
-    Layer.succeed(CycleRepositoryTag, new CycleRepository(opts)),
+    Layer.succeed(CycleRepositoryTag, cycleRepo),
     Layer.succeed(ContextRepositoryTag, new ContextRepository(opts)),
     Layer.succeed(ExternalLinkRepositoryTag, externalLinkRepo),
     Layer.succeed(SyncEventRepositoryTag, syncEventRepo),

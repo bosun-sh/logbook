@@ -4,7 +4,7 @@ import { TaskRepository } from "@logbook/task/ports.js"
 import type { Task } from "@logbook/task/schema.js"
 import { type Clock, Effect } from "effect"
 import type { CycleRepositoryShape } from "./ports.js"
-import { changeCycle, checkTransition, repositoryError } from "./rules.js"
+import { changeCycle, checkTransition, repositoryError, resolveCycleRef } from "./rules.js"
 import type { Cycle } from "./schema.js"
 
 const MAX_LEFTOVERS_REPORTED = 200
@@ -28,9 +28,12 @@ export const closeCycle = (
   CycleRepositoryShape | TaskRepository | Clock.Clock
 > =>
   Effect.gen(function* () {
+    const resolved = yield* resolveCycleRef(input.id)
+    if (!resolved.ok) return resolved
+    const id = resolved.data
     const now = yield* nowIso()
     const closed = yield* changeCycle(
-      input.id,
+      id,
       (cycle) =>
         checkTransition(cycle, "closed") ?? { ok: true, data: { status: "closed", closedAt: now } }
     )
@@ -39,7 +42,7 @@ export const closeCycle = (
     const tasks = yield* Effect.either((yield* TaskRepository).findByStatus("*"))
     if (tasks._tag === "Left") return repositoryError(tasks.left)
     const leftovers = tasks.right.filter(
-      (task) => task.cycleId === input.id && task.status !== "done" && task.status !== "canceled"
+      (task) => task.cycleId === id && task.status !== "done" && task.status !== "canceled"
     )
     return {
       ok: true,

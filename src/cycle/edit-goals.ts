@@ -2,7 +2,7 @@ import { createId } from "@logbook/shared/ids.js"
 import type { ToolResult } from "@logbook/shared/result.js"
 import type { Clock, Effect } from "effect"
 import type { CycleRepositoryShape } from "./ports.js"
-import { type CycleResult, changeCycle, checkOpen, fail } from "./rules.js"
+import { type CycleResult, changeCycleByRef, checkOpen, fail } from "./rules.js"
 import type { Cycle, CycleGoal } from "./schema.js"
 
 export type AddCycleGoalInput = {
@@ -27,7 +27,7 @@ export type RemoveCycleGoalInput = { readonly cycleId: string; readonly goalId: 
 type Effects = Effect.Effect<ToolResult<CycleResult>, never, CycleRepositoryShape | Clock.Clock>
 
 export const addCycleGoal = (input: AddCycleGoalInput): Effects =>
-  changeCycle(input.cycleId, (cycle) => {
+  changeCycleByRef(input.cycleId, (cycle) => {
     const goal: CycleGoal = {
       id: createId("goal"),
       title: input.title,
@@ -57,7 +57,7 @@ const editGoals = (
   goalId: string,
   replace: (goal: CycleGoal) => readonly CycleGoal[]
 ): Effects =>
-  changeCycle(cycleId, (cycle: Cycle) => {
+  changeCycleByRef(cycleId, (cycle: Cycle) => {
     const closed = checkOpen(cycle)
     if (closed) return closed
     const goal = cycle.goals.find((candidate) => candidate.id === goalId)
