@@ -64,6 +64,7 @@ export const CycleGoalSchema = z
 export const CycleSchema = EntityMetaSchema.extend({
   kind: z.literal("cycle"),
   name: NameSchema,
+  key: z.string().min(1).optional(),
   start: IsoDateSchema,
   end: IsoDateSchema,
   status: z.enum(CYCLE_STATUSES),
