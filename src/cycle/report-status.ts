@@ -3,6 +3,7 @@ import { compareTasksForList } from "@logbook/task/ordering.js"
 import { TaskRepository } from "@logbook/task/ports.js"
 import type { Task } from "@logbook/task/schema.js"
 import { Effect } from "effect"
+import { resolveCycleId } from "./keys.js"
 import { CycleRepository, type CycleRepositoryShape } from "./ports.js"
 import { fail, repositoryError } from "./rules.js"
 import type { Cycle } from "./schema.js"
@@ -42,11 +43,12 @@ export const reportCycleStatus = (
   input: ReportCycleStatusInput
 ): Effect.Effect<ToolResult<CycleStatusReport>, never, CycleRepositoryShape | TaskRepository> =>
   Effect.gen(function* () {
+    const id = input.id === undefined ? undefined : yield* resolveCycleId(input.id)
     const repo = yield* CycleRepository
     const cycles = yield* Effect.either(repo.list())
     if (cycles._tag === "Left") return repositoryError(cycles.left)
     const cycle = cycles.right.find((candidate) =>
-      input.id === undefined ? candidate.status === "active" : candidate.id === input.id
+      id === undefined ? candidate.status === "active" : candidate.id === id
     )
     if (cycle === undefined) {
       return input.id === undefined
