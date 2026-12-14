@@ -82,7 +82,7 @@ export const createTask = (
 
     const now = yield* nowIso()
     const taskCandidate = {
-      id: createId("task"),
+      id: yield* nextTaskId(input.project),
       schemaVersion: "2" as const,
       kind: "task" as const,
       createdAt: now,
@@ -151,6 +151,26 @@ export const createTask = (
         task: hierarchy.data.task,
       },
     }
+  })
+
+// LOGBOOK_TASK_KEYS=1 mints "<project>-<n>" ids; default stays task_<uuid>.
+// shortcut: n = highest existing key + 1 (tombstones count, so no reuse); not safe against concurrent creators.
+const nextTaskId = (project: string) =>
+  Effect.gen(function* () {
+    if (process.env.LOGBOOK_TASK_KEYS !== "1") {
+      return createId("task")
+    }
+    const repo = (yield* TaskRepository) as unknown as TaskRepositoryShape
+    const tasks = yield* Effect.orElseSucceed(repo.findByStatus("*"), () => [] as readonly Task[])
+    const prefix = `${project}-`
+    let max = 0
+    for (const task of tasks) {
+      const n = task.id.startsWith(prefix) ? Number(task.id.slice(prefix.length)) : 0
+      if (Number.isInteger(n) && n > max) {
+        max = n
+      }
+    }
+    return `${prefix}${max + 1}`
   })
 
 const validateCreateTaskInput = (input: CreateTaskInput): ToolResult<never> | null => {
