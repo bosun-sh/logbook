@@ -3,6 +3,7 @@ import { nowIso } from "@logbook/shared/time.js"
 import { TaskRepository } from "@logbook/task/ports.js"
 import type { Task } from "@logbook/task/schema.js"
 import { type Clock, Effect } from "effect"
+import { resolveCycleId } from "./keys.js"
 import { CycleRepository, type CycleRepositoryShape } from "./ports.js"
 import { checkOpen, repositoryError } from "./rules.js"
 
@@ -21,8 +22,9 @@ export const assignCycleTask = (
   CycleRepositoryShape | TaskRepository | Clock.Clock
 > =>
   Effect.gen(function* () {
-    if (input.cycleId !== null) {
-      const cycle = yield* Effect.either((yield* CycleRepository).get(input.cycleId))
+    const cycleId = input.cycleId === null ? null : yield* resolveCycleId(input.cycleId)
+    if (cycleId !== null) {
+      const cycle = yield* Effect.either((yield* CycleRepository).get(cycleId))
       if (cycle._tag === "Left") return repositoryError(cycle.left)
       const closed = checkOpen(cycle.right)
       if (closed) return closed
@@ -31,7 +33,7 @@ export const assignCycleTask = (
     const taskRepo = yield* TaskRepository
     const existing = yield* Effect.either(taskRepo.findById(input.taskId))
     if (existing._tag === "Left") return repositoryError(existing.left)
-    if ((existing.right.cycleId ?? null) === input.cycleId) {
+    if ((existing.right.cycleId ?? null) === cycleId) {
       return { ok: true, data: { task: existing.right } }
     }
 
@@ -39,7 +41,7 @@ export const assignCycleTask = (
     const task: Task = {
       ...rest,
       updatedAt: yield* nowIso(),
-      ...(input.cycleId === null ? {} : { cycleId: input.cycleId }),
+      ...(cycleId === null ? {} : { cycleId }),
     }
     const saved = yield* Effect.either(taskRepo.update(task))
     if (saved._tag === "Left") return repositoryError(saved.left)

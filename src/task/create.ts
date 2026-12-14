@@ -1,3 +1,4 @@
+import { resolveCycleId } from "@logbook/cycle/keys.js"
 import { CycleRepository, type CycleRepositoryShape } from "@logbook/cycle/ports.js"
 import { createId } from "@logbook/shared/ids.js"
 import type { ToolResult } from "@logbook/shared/result.js"
@@ -81,6 +82,7 @@ export const createTask = (
     }
 
     const now = yield* nowIso()
+    const cycleId = input.cycleId === undefined ? undefined : yield* resolveCycleId(input.cycleId)
     const taskCandidate = {
       id: yield* nextTaskId(input.project),
       schemaVersion: "2" as const,
@@ -105,7 +107,7 @@ export const createTask = (
       externalLinks: [],
       ...(input.epicId === undefined ? {} : { epicId: input.epicId }),
       ...(input.storyId === undefined ? {} : { storyId: input.storyId }),
-      ...(input.cycleId === undefined ? {} : { cycleId: input.cycleId }),
+      ...(cycleId === undefined ? {} : { cycleId }),
       ...(input.assignee === undefined ? {} : { assignee: input.assignee }),
       ...(input.sessionId === undefined ? {} : { sessionId: input.sessionId }),
       ...(input.model === undefined ? {} : { model: input.model }),
@@ -116,13 +118,13 @@ export const createTask = (
       return zodValidationError(parsed.error.issues.map((issue) => issue.message))
     }
 
-    if (input.cycleId !== undefined) {
-      const cycle = yield* Effect.either((yield* CycleRepository).get(input.cycleId))
+    if (cycleId !== undefined) {
+      const cycle = yield* Effect.either((yield* CycleRepository).get(cycleId))
       if (cycle._tag === "Left") {
         return repositoryError(cycle.left)
       }
       if (cycle.right.status === "closed") {
-        return error("cycle_closed", `cycle ${input.cycleId} is closed`, { id: input.cycleId })
+        return error("cycle_closed", `cycle ${cycleId} is closed`, { id: cycleId })
       }
     }
 

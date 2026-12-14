@@ -1,6 +1,7 @@
 import type { ToolResult } from "@logbook/shared/result.js"
 import { nowIso } from "@logbook/shared/time.js"
 import { type Clock, Effect } from "effect"
+import { resolveCycleId } from "./keys.js"
 import { CycleRepository, type CycleRepositoryShape } from "./ports.js"
 import { type Cycle, CycleSchema, type CycleStatus } from "./schema.js"
 
@@ -67,7 +68,7 @@ export const changeCycle = (
 ): Effect.Effect<ToolResult<CycleResult>, never, CycleRepositoryShape | Clock.Clock> =>
   Effect.gen(function* () {
     const repo = yield* CycleRepository
-    const existing = yield* Effect.either(repo.get(id))
+    const existing = yield* Effect.either(repo.get(yield* resolveCycleId(id)))
     if (existing._tag === "Left") return repositoryError(existing.left)
 
     const changed = change(existing.right)

@@ -2,6 +2,7 @@ import type { ToolResult } from "@logbook/shared/result.js"
 import { nowIso } from "@logbook/shared/time.js"
 import { TaskRepository } from "@logbook/task/ports.js"
 import { type Clock, Effect } from "effect"
+import { resolveCycleId } from "./keys.js"
 import { CycleRepository, type CycleRepositoryShape } from "./ports.js"
 import { fail, repositoryError } from "./rules.js"
 import type { Cycle } from "./schema.js"
@@ -22,20 +23,21 @@ export const deleteCycle = (
   CycleRepositoryShape | TaskRepository | Clock.Clock
 > =>
   Effect.gen(function* () {
+    const id = yield* resolveCycleId(input.id)
     const repo = yield* CycleRepository
-    const existing = yield* Effect.either(repo.get(input.id))
+    const existing = yield* Effect.either(repo.get(id))
     if (existing._tag === "Left") return repositoryError(existing.left)
 
     const taskRepo = yield* TaskRepository
     const tasks = yield* Effect.either(taskRepo.findByStatus("*"))
     if (tasks._tag === "Left") return repositoryError(tasks.left)
-    const assigned = tasks.right.filter((task) => task.cycleId === input.id)
+    const assigned = tasks.right.filter((task) => task.cycleId === id)
     if (assigned.length > 0 && input.force !== true) {
       return fail(
         "cycle_has_tasks",
-        `cycle ${input.id} has ${assigned.length} tasks; pass force to unassign them`,
+        `cycle ${id} has ${assigned.length} tasks; pass force to unassign them`,
         {
-          id: input.id,
+          id,
           taskCount: assigned.length,
         }
       )
@@ -48,7 +50,7 @@ export const deleteCycle = (
       if (saved._tag === "Left") return repositoryError(saved.left)
     }
 
-    const deleted = yield* Effect.either(repo.tombstone(input.id))
+    const deleted = yield* Effect.either(repo.tombstone(id))
     if (deleted._tag === "Left") return repositoryError(deleted.left)
     return {
       ok: true,
