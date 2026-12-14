@@ -3,9 +3,8 @@ import { nowIso } from "@logbook/shared/time.js"
 import { TaskRepository } from "@logbook/task/ports.js"
 import type { Task } from "@logbook/task/schema.js"
 import { type Clock, Effect } from "effect"
-import { resolveCycleId } from "./keys.js"
 import type { CycleRepositoryShape } from "./ports.js"
-import { changeCycle, checkTransition, repositoryError } from "./rules.js"
+import { changeCycle, checkTransition, repositoryError, resolveCycleRef } from "./rules.js"
 import type { Cycle } from "./schema.js"
 
 const MAX_LEFTOVERS_REPORTED = 200
@@ -29,7 +28,9 @@ export const closeCycle = (
   CycleRepositoryShape | TaskRepository | Clock.Clock
 > =>
   Effect.gen(function* () {
-    const id = yield* resolveCycleId(input.id)
+    const resolved = yield* resolveCycleRef(input.id)
+    if (!resolved.ok) return resolved
+    const id = resolved.data
     const now = yield* nowIso()
     const closed = yield* changeCycle(
       id,

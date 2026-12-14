@@ -8,11 +8,13 @@ import { createCycle } from "@logbook/cycle/create.js"
 import { deleteCycle } from "@logbook/cycle/delete.js"
 import { addCycleGoal } from "@logbook/cycle/edit-goals.js"
 import { getCycle } from "@logbook/cycle/get.js"
+import { CycleRepository, type CycleRepositoryShape } from "@logbook/cycle/ports.js"
 import { reportCycleStatus } from "@logbook/cycle/report-status.js"
 import { startCycle } from "@logbook/cycle/start.js"
 import { updateCycle } from "@logbook/cycle/update.js"
 import { createTask } from "@logbook/task/create.js"
 import { listTasks } from "@logbook/task/list.js"
+import { TaskRepository } from "@logbook/task/ports.js"
 import { makeLogbookLayer } from "@logbook/workspace/layers.js"
 import { resolveWorkspacePaths } from "@logbook/workspace/storage-layout.js"
 import { Effect } from "effect"
@@ -115,6 +117,47 @@ describe("flag on", () => {
     expect(result.ok).toBe(false)
   })
 
+  const failing = {
+    list: () => Effect.fail({ _tag: "storage_error", message: "disk" }),
+  } as unknown as CycleRepositoryShape
+
+  test("a failed list is a repository error, not not_found, and never a duplicate key", async () => {
+    await plan("bosun/One")
+    const resolve = (effect: Effect.Effect<any, any, any>) =>
+      Effect.runPromise(
+        Effect.provideService(effect, CycleRepository, failing) as Effect.Effect<any>
+      )
+    expect((await resolve(getCycle({ id: "bosun-c1" }))).error.code).toBe("storage_error")
+    expect(
+      (await resolve(assignCycleTask({ taskId: "bosun-1", cycleId: "bosun-c1" }))).error.code
+    ).toBe("storage_error")
+    const created = await resolve(
+      createCycle({ name: "bosun/Two", start: "2026-12-01", end: "2026-12-14" })
+    )
+    expect(created.ok).toBe(false)
+    expect(created.error.code).toBe("storage_error")
+    const listed = await Effect.runPromise(
+      Effect.provide(
+        Effect.provideService(listTasks({ cycleId: "bosun-c1" }), CycleRepository, failing),
+        makeLogbookLayer(root)
+      ) as Effect.Effect<any>
+    )
+    expect(listed.error.code).toBe("storage_error")
+  })
+
+  test("listTasks without a cycle repository filters by uuid only", async () => {
+    const cycle = await plan("bosun/One")
+    const made = await task(cycle.id)
+    await task()
+    const repo = await run(TaskRepository)
+    const list = (cycleId: string) =>
+      Effect.runPromise(
+        Effect.provideService(listTasks({ cycleId }), TaskRepository, repo) as Effect.Effect<any>
+      )
+    expect((await list(cycle.id)).data.items.map((t: any) => t.id)).toEqual([made.data.task.id])
+    expect((await list("bosun-c1")).data.items).toEqual([])
+  })
+
   test("backfill numbers old cycles by creation date, uuid tie-break, once", async () => {
     delete process.env.LOGBOOK_TASK_KEYS
     const first = await plan("bosun/Old A")
@@ -124,18 +167,19 @@ describe("flag on", () => {
     process.env.LOGBOOK_TASK_KEYS = "1"
 
     const keys = () => readFile(resolveWorkspacePaths(root).cycles, "utf8")
-    await run(getCycle({ id: first.id })) // opening the workspace runs the backfill
+    const before = await keys()
+    await run(getCycle({ id: first.id })) // reads never write
+    expect(await keys()).toBe(before)
+
+    const fresh = await plan("bosun/New") // creating backfills the old cycles first
     const after = (id: string) => run(getCycle({ id })).then((r) => r.data.cycle)
     const [a, b, m, f] = await Promise.all([first, second, other, free].map((c) => after(c.id)))
     expect([a.key, b.key, m.key, f.key]).toEqual(["bosun-c1", "bosun-c2", "mate-c1", undefined])
     expect([a.id, b.id]).toEqual([first.id, second.id])
-
-    const before = await keys()
-    await run(getCycle({ id: first.id }))
-    await run(getCycle({ id: first.id }))
-    expect(await keys()).toBe(before)
-    expect((await after(first.id)).key).toBe("bosun-c1")
-    const fresh = await plan("bosun/New")
     expect(fresh.key).toBe("bosun-c3")
+
+    const settled = await keys()
+    await plan("Loose too") // no group: backfill finds nothing missing
+    expect((await keys()).startsWith(settled.trimEnd())).toBe(true)
   })
 })

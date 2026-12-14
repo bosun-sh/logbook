@@ -2,9 +2,8 @@ import type { ToolResult } from "@logbook/shared/result.js"
 import { nowIso } from "@logbook/shared/time.js"
 import { TaskRepository } from "@logbook/task/ports.js"
 import { type Clock, Effect } from "effect"
-import { resolveCycleId } from "./keys.js"
 import { CycleRepository, type CycleRepositoryShape } from "./ports.js"
-import { fail, repositoryError } from "./rules.js"
+import { fail, repositoryError, resolveCycleRef } from "./rules.js"
 import type { Cycle } from "./schema.js"
 
 export type DeleteCycleInput = {
@@ -23,7 +22,9 @@ export const deleteCycle = (
   CycleRepositoryShape | TaskRepository | Clock.Clock
 > =>
   Effect.gen(function* () {
-    const id = yield* resolveCycleId(input.id)
+    const resolved = yield* resolveCycleRef(input.id)
+    if (!resolved.ok) return resolved
+    const id = resolved.data
     const repo = yield* CycleRepository
     const existing = yield* Effect.either(repo.get(id))
     if (existing._tag === "Left") return repositoryError(existing.left)

@@ -2,7 +2,7 @@ import { createId } from "@logbook/shared/ids.js"
 import type { ToolResult } from "@logbook/shared/result.js"
 import { nowIso } from "@logbook/shared/time.js"
 import { type Clock, Effect } from "effect"
-import { cycleGroup, cycleKeysOn, nextCycleKey } from "./keys.js"
+import { backfillCycleKeys, cycleGroup, cycleKeysOn, nextCycleKey } from "./keys.js"
 import { CycleRepository, type CycleRepositoryShape } from "./ports.js"
 import { type CycleResult, parseCycle, repositoryError } from "./rules.js"
 
@@ -20,11 +20,14 @@ export const createCycle = (
   Effect.gen(function* () {
     const now = yield* nowIso()
     const repo = yield* CycleRepository
-    const group = cycleKeysOn() ? cycleGroup(input.name) : undefined
-    const key =
-      group === undefined
-        ? undefined
-        : nextCycleKey(yield* Effect.orElseSucceed(repo.list(), () => []), group)
+    let key: string | undefined
+    if (cycleKeysOn()) {
+      // A failed list or backfill fails the create: guessing would mint a duplicate key.
+      const cycles = yield* Effect.either(backfillCycleKeys())
+      if (cycles._tag === "Left") return repositoryError(cycles.left)
+      const group = cycleGroup(input.name)
+      key = group === undefined ? undefined : nextCycleKey(cycles.right, group)
+    }
     const parsed = parseCycle({
       id: createId("cycle"),
       schemaVersion: "2",

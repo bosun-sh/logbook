@@ -48,12 +48,17 @@ export const listTasks = (
       return repositoryError(tasks.left)
     }
 
-    // The cycle repository is optional here: a key becomes its uuid when one is wired.
+    // The cycle repository is optional here: a key becomes its uuid when one is wired;
+    // without one only a uuid filter can match.
     const cycles = yield* Effect.serviceOption(CycleRepository)
-    const cycleId =
-      input.cycleId === undefined || cycles._tag === "None"
-        ? input.cycleId
-        : yield* Effect.provideService(resolveCycleId(input.cycleId), CycleRepository, cycles.value)
+    let cycleId = input.cycleId
+    if (cycleId !== undefined && cycles._tag === "Some") {
+      const resolved = yield* Effect.either(
+        Effect.provideService(resolveCycleId(cycleId), CycleRepository, cycles.value)
+      )
+      if (resolved._tag === "Left") return repositoryError(resolved.left)
+      cycleId = resolved.right
+    }
     const filtered = tasks.right
       .filter((task) => matchesFilters(task, { ...input, cycleId }))
       .sort(compareTasksForList)

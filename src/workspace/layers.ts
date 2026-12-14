@@ -1,7 +1,5 @@
 import type { ContextEntry, ExternalLink } from "@logbook/context/schema.js"
 import { ExternalLinkSchema } from "@logbook/context/schema.js"
-import { backfillCycleKeys, cycleKeysOn } from "@logbook/cycle/keys.js"
-import { CycleRepository as CycleRepositoryPort } from "@logbook/cycle/ports.js"
 import type { Cycle } from "@logbook/cycle/schema.js"
 import type { Epic } from "@logbook/epic/schema.js"
 import { JsonlRepository } from "@logbook/shared/storage/jsonl-repository.js"
@@ -63,12 +61,6 @@ export const makeLogbookLayer = (workspaceRoot: string, checkpoint?: OperationCh
   const cycleRepo = new CycleRepository(opts)
 
   return Layer.mergeAll(
-    // Fills missing cycle keys once the workspace opens (flag on only); idempotent.
-    Layer.effectDiscard(
-      cycleKeysOn()
-        ? Effect.provideService(backfillCycleKeys(), CycleRepositoryPort, cycleRepo)
-        : Effect.void
-    ),
     Layer.succeed(OperationWorkspace, { root: workspaceRoot, checkpoint }),
     Layer.succeed(TaskRepository, taskRepo.asPort()),
     Layer.succeed(StoryRepositoryTag, new StoryRepository(opts)),

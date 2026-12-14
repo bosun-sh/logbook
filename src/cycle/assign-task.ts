@@ -3,9 +3,8 @@ import { nowIso } from "@logbook/shared/time.js"
 import { TaskRepository } from "@logbook/task/ports.js"
 import type { Task } from "@logbook/task/schema.js"
 import { type Clock, Effect } from "effect"
-import { resolveCycleId } from "./keys.js"
 import { CycleRepository, type CycleRepositoryShape } from "./ports.js"
-import { checkOpen, repositoryError } from "./rules.js"
+import { checkOpen, repositoryError, resolveCycleRef } from "./rules.js"
 
 export type AssignCycleTaskInput = {
   readonly taskId: string
@@ -22,8 +21,11 @@ export const assignCycleTask = (
   CycleRepositoryShape | TaskRepository | Clock.Clock
 > =>
   Effect.gen(function* () {
-    const cycleId = input.cycleId === null ? null : yield* resolveCycleId(input.cycleId)
-    if (cycleId !== null) {
+    let cycleId: string | null = null
+    if (input.cycleId !== null) {
+      const resolved = yield* resolveCycleRef(input.cycleId)
+      if (!resolved.ok) return resolved
+      cycleId = resolved.data
       const cycle = yield* Effect.either((yield* CycleRepository).get(cycleId))
       if (cycle._tag === "Left") return repositoryError(cycle.left)
       const closed = checkOpen(cycle.right)

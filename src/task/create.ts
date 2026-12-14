@@ -82,7 +82,12 @@ export const createTask = (
     }
 
     const now = yield* nowIso()
-    const cycleId = input.cycleId === undefined ? undefined : yield* resolveCycleId(input.cycleId)
+    let cycleId: string | undefined
+    if (input.cycleId !== undefined) {
+      const resolved = yield* Effect.either(resolveCycleId(input.cycleId))
+      if (resolved._tag === "Left") return repositoryError(resolved.left)
+      cycleId = resolved.right
+    }
     const taskCandidate = {
       id: yield* nextTaskId(input.project),
       schemaVersion: "2" as const,
