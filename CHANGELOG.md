@@ -15,6 +15,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Optional short ids, off by default and turned on with `LOGBOOK_TASK_KEYS=1`: `task.create` gives a new task the id `<project>-<n>` instead of `task_<uuid>`. ([#24](https://github.com/bosun-sh/logbook/pull/24))
 - With the same setting, cycles named `<group>/<name>` get a key `<group>-c<n>`, which the cycle tools accept in place of the cycle's id. The uuid stays the id. ([#27](https://github.com/bosun-sh/logbook/pull/27))
 
+### Changed
+
+- The `logbook` bin now runs one bundled file (`dist/workspace/cli.bundle.js`), and `--help` and `--version` answer before the runtime loads: on a 649-task store `--version` went from ~0.85 s to ~0.15 s and `task:list` from ~1.05 s to ~0.4 s. `@duckdb/node-api` stays external and loads only when a command needs it. The library entry (`dist/index.js`) is unchanged.
+
 ---
 
 ## [2.4.0] - 2026-12-11
