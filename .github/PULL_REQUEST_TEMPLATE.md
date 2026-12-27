@@ -21,5 +21,6 @@
 
 ## Checklist
 
+- [ ] PR targets `dev` (only maintainer release PRs target `main`)
 - [ ] Conventional Commit message on all commits
 - [ ] No internal / agent files accidentally staged

@@ -1,3 +1,5 @@
+import { resolveCycleId } from "@logbook/cycle/keys.js"
+import { CycleRepository } from "@logbook/cycle/ports.js"
 import { type PageCursor as EncodedPageCursor, PageCursor } from "@logbook/shared/pagination.js"
 import type { ToolResult } from "@logbook/shared/result.js"
 import { Effect } from "effect"
@@ -46,8 +48,19 @@ export const listTasks = (
       return repositoryError(tasks.left)
     }
 
+    // The cycle repository is optional here: a key becomes its uuid when one is wired;
+    // without one only a uuid filter can match.
+    const cycles = yield* Effect.serviceOption(CycleRepository)
+    let cycleId = input.cycleId
+    if (cycleId !== undefined && cycles._tag === "Some") {
+      const resolved = yield* Effect.either(
+        Effect.provideService(resolveCycleId(cycleId), CycleRepository, cycles.value)
+      )
+      if (resolved._tag === "Left") return repositoryError(resolved.left)
+      cycleId = resolved.right
+    }
     const filtered = tasks.right
-      .filter((task) => matchesFilters(task, input))
+      .filter((task) => matchesFilters(task, { ...input, cycleId }))
       .sort(compareTasksForList)
     const afterCursor = sliceAfterCursor(filtered, input.cursor)
     if (!afterCursor.ok) {

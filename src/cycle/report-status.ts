@@ -45,8 +45,11 @@ export const reportCycleStatus = (
     const repo = yield* CycleRepository
     const cycles = yield* Effect.either(repo.list())
     if (cycles._tag === "Left") return repositoryError(cycles.left)
+    // Match uuid or key on the list already read; no second resolve.
     const cycle = cycles.right.find((candidate) =>
-      input.id === undefined ? candidate.status === "active" : candidate.id === input.id
+      input.id === undefined
+        ? candidate.status === "active"
+        : candidate.id === input.id || candidate.key === input.id
     )
     if (cycle === undefined) {
       return input.id === undefined

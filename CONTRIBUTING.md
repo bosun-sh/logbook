@@ -54,11 +54,18 @@ Keep the subject line under 72 characters. Use the body for motivation and conte
 
 ## Pull request process
 
-1. Fork the repository and create a branch from `main`.
+1. Fork the repository and create a branch from `dev`.
 2. Make your changes with clear, focused commits.
 3. Run `bun run ci:premerge` locally and ensure it passes.
-4. Open a PR against `main`. Describe what changed and why.
+4. Open a PR against `dev`, not `main`. Describe what changed and why.
 5. A maintainer will review and merge. Expect a response within a few business days.
+
+## Branch flow
+
+- `dev` is the integration branch. All feature and fix PRs target `dev`.
+- `main` only changes through a release PR from `dev` that a maintainer approves. Do not open PRs into `main`.
+- Publishing to npm is manual: a maintainer runs the release workflow. Merging to `dev` or `main` does not publish.
+- CI runs on PRs into `dev` and `main` and on pushes to both, on GitHub-hosted runners only.
 
 ## Compatibility
 

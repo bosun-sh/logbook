@@ -1,6 +1,7 @@
 import type { ToolResult } from "@logbook/shared/result.js"
 import { nowIso } from "@logbook/shared/time.js"
 import { type Clock, Effect } from "effect"
+import { resolveCycleId } from "./keys.js"
 import { CycleRepository, type CycleRepositoryShape } from "./ports.js"
 import { type Cycle, CycleSchema, type CycleStatus } from "./schema.js"
 
@@ -60,7 +61,15 @@ export const checkOpen = (cycle: Cycle): ToolResult<never> | null =>
     ? fail("cycle_closed", `cycle ${cycle.id} is closed`, { id: cycle.id })
     : null
 
-/** Loads a cycle, applies `change`, validates and saves the result with a fresh updatedAt. */
+/** resolveCycleId as a tool result: a failed list is a repository error, not a not_found. */
+export const resolveCycleRef = (
+  id: string
+): Effect.Effect<ToolResult<string>, never, CycleRepositoryShape> =>
+  Effect.map(Effect.either(resolveCycleId(id)), (r) =>
+    r._tag === "Left" ? repositoryError(r.left) : { ok: true, data: r.right }
+  )
+
+/** Loads a cycle by uuid (callers resolve keys first), applies `change`, validates and saves it with a fresh updatedAt. */
 export const changeCycle = (
   id: string,
   change: (cycle: Cycle) => ToolResult<Record<string, unknown>>
@@ -81,3 +90,12 @@ export const changeCycle = (
     if (saved._tag === "Left") return repositoryError(saved.left)
     return { ok: true, data: { cycle: parsed.data } }
   })
+
+/** changeCycle for a caller holding a key or uuid: resolves it once, then changes. */
+export const changeCycleByRef = (
+  ref: string,
+  change: (cycle: Cycle) => ToolResult<Record<string, unknown>>
+): Effect.Effect<ToolResult<CycleResult>, never, CycleRepositoryShape | Clock.Clock> =>
+  Effect.flatMap(resolveCycleRef(ref), (id) =>
+    id.ok ? changeCycle(id.data, change) : Effect.succeed(id)
+  )
